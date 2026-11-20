@@ -9,8 +9,8 @@ DEFAULT_LANGUAGE = 'de'
 TRANSLATIONS = {
     'de': {
         # --- index page ---
-        'page_title_index': 'WARP Charger Ladeprotokoll- und Debug-Report-Visualisierer',
-        'upload_heading': 'WARP Charger Ladeprotokoll oder Debug-Report hochladen',
+        'page_title_index': 'WARP Charger EVSE-Protokoll- und Debug-Report-Visualisierer',
+        'upload_heading': 'WARP Charger EVSE-Protokoll oder Debug-Report hochladen',
         'upload_hint': 'Klicken oder Datei hierher ziehen',
 
         # --- protocol column selector ---
@@ -24,11 +24,11 @@ TRANSLATIONS = {
         'deselect_all': 'Alle abw\u00e4hlen',
 
         # --- protocol chart page ---
-        'page_title_protocol': 'WARP Charger Protokoll-Visualisierer',
+        'page_title_protocol': 'WARP Charger EVSE-Protokoll-Visualisierer',
         'log_axis': 'Y-Achse logarithmisch',
         'reset_zoom': 'Zoom zur\u00fccksetzen',
         'reset_zoom_title': 'Zur urspr\u00fcnglichen Ansicht zur\u00fcckkehren',
-        'chart_title': 'Ladeprotokoll',
+        'chart_title': 'EVSE-Protokoll',
         'chart_more_signals': '+ ${count} weitere Signale',
         'state_timeline': 'Ladezustände',
         'state_zoom_interval': 'Auf Zeitraum zoomen',
@@ -54,14 +54,14 @@ TRANSLATIONS = {
         'state_monitor_3': 'Spannung: vor und nach Schütz',
 
         # --- protocol tabs ---
-        'tab_config_before': 'Konfiguration vor dem Ladeprotokoll',
-        'tab_config_after': 'Konfiguration nach dem Ladeprotokoll',
-        'tab_log_before': 'Log vor dem Ladeprotokoll',
-        'tab_log_after': 'Log nach dem Ladeprotokoll',
-        'event_log_added': 'Neue Einträge im Log nach dem Ladeprotokoll',
+        'tab_config_before': 'Konfiguration vor dem EVSE-Protokoll',
+        'tab_config_after': 'Konfiguration nach dem EVSE-Protokoll',
+        'tab_log_before': 'Log vor dem EVSE-Protokoll',
+        'tab_log_after': 'Log nach dem EVSE-Protokoll',
+        'event_log_added': 'Neue Einträge im Log nach dem EVSE-Protokoll',
         'event_log_no_new': 'Keine neuen Log-Einträge.',
         'event_log_no_overlap': 'Keine überlappenden Einträge gefunden. Beide Logs werden getrennt angezeigt.',
-        'event_log_no_after': 'Keine Log-Einträge nach dem Ladeprotokoll vorhanden.',
+        'event_log_no_after': 'Keine Log-Einträge nach dem EVSE-Protokoll vorhanden.',
         'event_log_empty': 'Keine Log-Einträge vorhanden.',
         'event_log_search': 'Log durchsuchen …',
         'event_log_search_keys': 'Enter: nächster Treffer · Umschalt+Enter: vorheriger Treffer',
@@ -89,7 +89,7 @@ TRANSLATIONS = {
         'config_diff_removed': 'Entfernt',
         'config_diff_absent': 'Nicht vorhanden',
         'config_diff_count': '${visible} / ${total} Unterschiede',
-        'config_diff_identical': 'Die Konfigurationen vor und nach dem Ladeprotokoll sind identisch.',
+        'config_diff_identical': 'Die Konfigurationen vor und nach dem EVSE-Protokoll sind identisch.',
         'config_diff_no_matches': 'Keine passenden Unterschiede.',
 
         # --- report page ---
@@ -172,7 +172,7 @@ TRANSLATIONS = {
 
         # --- warnings ---
         'warning_label': 'Achtung:',
-        'dropped_lines_warning': '${count} Zeilen wurden aus den CSV-Daten entfernt. Das Ladeprotokoll ist unvollst\u00e4ndig.',
+        'dropped_lines_warning': '${count} Zeilen wurden aus den CSV-Daten entfernt. Das EVSE-Protokoll ist unvollst\u00e4ndig.',
         'parse_warning_duplicate_section': 'Doppelter Abschnitt {section}. Das erste Vorkommen wird verwendet.',
         'parse_warning_missing_end': 'Fehlende Endmarkierung f\u00fcr {section}.',
         'parse_warning_unexpected_end': 'Unerwartete Endmarkierung f\u00fcr {section}.',
@@ -283,11 +283,11 @@ TRANSLATIONS = {
     },
     'en': {
         # --- index page ---
-        'page_title_index': 'WARP Charger Charge Log and Debug Report Visualizer',
-        'upload_heading': 'Upload WARP Charger charge log or debug report',
+        'page_title_index': 'WARP Charger EVSE Protocol and Debug Report Visualizer',
+        'upload_heading': 'Upload WARP Charger EVSE protocol or debug report',
         'upload_hint': 'Click or drag file here',
 
-        # --- protocol column selector ---
+        # --- evse log column selector ---
         'select_columns_heading': 'Signals',
         'signal_search': 'Search signals …',
         'signal_selected_only': 'Selected only',
@@ -298,11 +298,11 @@ TRANSLATIONS = {
         'deselect_all': 'Deselect all',
 
         # --- protocol chart page ---
-        'page_title_protocol': 'WARP Charger Protocol Visualizer',
+        'page_title_protocol': 'WARP Charger EVSE Protocol Visualizer',
         'log_axis': 'Y-axis logarithmic',
         'reset_zoom': 'Reset zoom',
         'reset_zoom_title': 'Return to original view',
-        'chart_title': 'Charge Log',
+        'chart_title': 'EVSE Protocol',
         'chart_more_signals': '+ ${count} more signals',
         'state_timeline': 'Charging states',
         'state_zoom_interval': 'Zoom to interval',
@@ -328,10 +328,10 @@ TRANSLATIONS = {
         'state_monitor_3': 'Voltage: both sides',
 
         # --- protocol tabs ---
-        'tab_config_before': 'Configuration before charge log',
-        'tab_config_after': 'Configuration after charge log',
-        'tab_log_before': 'Log before charge log',
-        'tab_log_after': 'Log after charge log',
+        'tab_config_before': 'Configuration before EVSE protocol',
+        'tab_config_after': 'Configuration after EVSE protocol',
+        'tab_log_before': 'Log before EVSE protocol',
+        'tab_log_after': 'Log after EVSE protocol',
         'event_log_added': 'New entries in the log after recording',
         'event_log_no_new': 'No new log entries.',
         'event_log_no_overlap': 'No overlapping entries found. Both logs are shown separately.',
@@ -363,7 +363,7 @@ TRANSLATIONS = {
         'config_diff_removed': 'Removed',
         'config_diff_absent': 'Not present',
         'config_diff_count': '${visible} / ${total} differences',
-        'config_diff_identical': 'The configurations before and after the charge log are identical.',
+        'config_diff_identical': 'The configurations before and after the EVSE protocol are identical.',
         'config_diff_no_matches': 'No matching differences.',
 
         # --- report page ---
