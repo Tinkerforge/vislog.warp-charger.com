@@ -318,6 +318,60 @@ class InputParserTests(unittest.TestCase):
         self.assertEqual(document, parse_document(combined_fixture()))
 
 
+def url_defense_v2(encoded_url):
+    return ('https://urldefense.proofpoint.com/v2/url?u=' + encoded_url +
+            '&d=DwIGAg&c=SyntheticCustomer&r=Synthetic-Recipient_1&m=SyntheticMessage&s=Synthetic-Sig_2&e= ')
+
+
+class UrlDefenseTests(unittest.TestCase):
+    def test_v2_rewrite_that_swallowed_json_is_restored(self):
+        report = {
+            'firmware_update/config': {'update_url': 'https://www.warp-charger.com/firmwares/', 'cert_id': -1},
+            'solar_forecast/config': {'enable': True, 'api_url': 'https://api.forecast.solar/', 'cert_id': -1},
+            'other/config': {'url': 'https://example.com/a_b-c?x=1&y=%41'},
+        }
+        raw = ('{"firmware_update/config": {"update_url":"' +
+               url_defense_v2('https-3A__www.warp-2Dcharger.com_firmwares_-2522-2C-2522cert-5Fid-2522-3A-2D1') + '},\n'
+               ' "solar_forecast/config": {"enable":true,"api_url":"' +
+               url_defense_v2('https-3A__api.forecast.solar_-2522-2C-2522cert-5Fid-2522-3A-2D1') + '},\n'
+               ' "other/config": {"url":"' +
+               url_defense_v2('https-3A__example.com_a-5Fb-2Dc-3Fx-3D1-26y-3D-2541-2522') + '}}')
+        event = 'Download from ' + url_defense_v2('https-3A__www.warp-2Dcharger.com_firmwares_') + 'failed'
+        for content in (section('DEBUG_REPORT', raw) + '\n' + section('EVENT_LOG', event),
+                        'Scroll down for event log!\n\n' + raw + '\n\n' + event):
+            for newline in ('\n', '\r\n'):
+                with self.subTest(marked=content.startswith('___'), newline=repr(newline)):
+                    document = parse_document(content.replace('\n', newline))
+                    self.assertEqual(document['snapshots']['standalone']['report_json'], report)
+                    self.assertEqual(document['snapshots']['standalone']['event_log'],
+                                     'Download from https://www.warp-charger.com/firmwares/failed')
+                    self.assertEqual(document['warnings'], [])
+
+    def test_v3_rewrite_is_restored(self):
+        for rewritten, url in (
+            ('https://urldefense.com/v3/__https://google.com:443/search?q=a*test&gs=ps__;Kw!-612Flbf0JvQ3kNJkRi5Jg!'
+             'Ue6tQudNKaShHg93trcdjqDP8se2ySE65jyCIe2K1D_uNjZ1Lnf6YLQERujngZv9UWf66ujQIQ$',
+             'https://google.com:443/search?q=a+test&gs=ps'),
+            ('https://urldefense.com/v3/__https://example.com/a*b**A__;KyIi!!Synthetic!Signature-_$',
+             'https://example.com/a+b""'),
+        ):
+            with self.subTest(url=url):
+                document = parse_document(section('EVENT_LOG', f'see {rewritten} now'))
+                self.assertEqual(document['snapshots']['standalone']['event_log'], f'see {url} now')
+
+    def test_malformed_or_unrelated_urls_are_kept(self):
+        for text in (
+            'https://urldefense.proofpoint.com/v2/url?u=https-3A__example.com&d=DwIGAg&e=',
+            'https://urldefense.proofpoint.com/v2/url?u=https-3A__example.com-FF&d=a&c=b&r=c&m=d&s=e&e=',
+            'https://urldefense.com/v3/__https://example.com/**A__;Kw!!Synthetic!Signature$',
+            'https://urldefense.com/v3/__https://example.com/*__;!!!$',
+            'https://example.com/v2/url?u=https-3A__example.com&d=a&c=b&r=c&m=d&s=e&e=',
+        ):
+            with self.subTest(text=text):
+                document = parse_document(section('EVENT_LOG', text))
+                self.assertEqual(document['snapshots']['standalone']['event_log'], text)
+
+
 class FlaskInputFormatTests(unittest.TestCase):
     def setUp(self):
         self.content = combined_fixture()

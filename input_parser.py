@@ -1,16 +1,68 @@
 """Read legacy and section-delimited WARP diagnostic files without Flask state."""
 
+import base64
 import json
 import re
+import string
+import urllib.parse
 
 
 _MARKER = re.compile(r'^___([A-Z0-9_]+)_(START|END)___[ \t]*$', re.MULTILINE)
 _REPORT_PARTS = ('DEBUG_REPORT', 'EVENT_LOG', 'TRACE_LOG', 'CORE_DUMP')
 _SECTION_ALIASES = {prefix + 'COREDUMP': prefix + 'CORE_DUMP' for prefix in ('', 'PRE_', 'POST_')}
 
+# Proofpoint URL Defense rewrites URLs in mails. In plain text it does not know where
+# a URL in JSON ends and swallows the following quote and keys, breaking the JSON.
+_URL_DEFENSE_V2 = re.compile(
+    r'https?://urldefense\.proofpoint\.com/v2/url\?u=(?P<url>[^&\s]+)'
+    r'&d=[\w-]*&c=[\w-]*&r=[\w-]*&m=[\w-]*&s=[\w-]*&e= ?')
+_URL_DEFENSE_V3 = re.compile(
+    r'https?://urldefense\.com/v3/__(?P<url>\S+?)__;(?P<bytes>[\w-]*)![\w!-]*\$')
+_URL_DEFENSE_V3_RUNS = {c: i + 2 for i, c in enumerate(
+    string.ascii_uppercase + string.ascii_lowercase + string.digits + '-_')}
+# Characters that are not valid in URLs and are therefore percent-encoded by
+# Proofpoint before the actual v2 encoding.
+_URL_DEFENSE_UNSAFE = re.compile(r'%(22|20|3C|3E|5C|5E|60|7B|7C|7D)', re.IGNORECASE)
+
+
+def _decode_url_defense_v2(match):
+    url = re.sub(r'-([0-9A-Fa-f]{2})', r'%\1', match['url']).replace('_', '/')
+    url = urllib.parse.unquote(url, errors='strict')
+    return _URL_DEFENSE_UNSAFE.sub(lambda m: chr(int(m[1], 16)), url)
+
+
+def _decode_url_defense_v3(match):
+    encoded = match['bytes']
+    replacements = base64.urlsafe_b64decode(encoded + '=' * (-len(encoded) % 4)).decode('utf-8')
+    position = 0
+
+    def replace(token):
+        nonlocal position
+        count = _URL_DEFENSE_V3_RUNS[token[1][1]] if token[1] else 1
+        if position + count > len(replacements):
+            raise ValueError('Not enough replacement characters')
+        position += count
+        return replacements[position - count:position]
+
+    return re.sub(r'\*(\*.)?', replace, urllib.parse.unquote(match['url'], errors='strict'))
+
+
+def _undo_url_defense(content):
+    def decode(decoder):
+        def replace(match):
+            try:
+                return decoder(match)
+            except (ValueError, KeyError):
+                return match[0]
+        return replace
+
+    content = _URL_DEFENSE_V2.sub(decode(_decode_url_defense_v2), content)
+    return _URL_DEFENSE_V3.sub(decode(_decode_url_defense_v3), content)
+
 
 def parse_document(content):
     content = content.lstrip('\ufeff').replace('\r\n', '\n').replace('\r', '\n')
+    content = _undo_url_defense(content)
     warnings = []
     dropped = re.search(r'^(\d+) lines have been dropped from the following table\.[ \t]*$',
                         content, re.MULTILINE)
