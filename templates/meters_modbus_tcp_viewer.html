@@ -1,0 +1,84 @@
+{% set mbtcp = data.mbtcp_parsed %}
+{% if mbtcp.unknown_lines %}
+<div class="alert alert-warning py-2" role="alert">
+    <i class="bi bi-exclamation-triangle-fill"></i> {{ t.mbtcp_unknown_lines.replace('${count}', mbtcp.unknown_lines | string) }}
+</div>
+{% endif %}
+{% if mbtcp.columns %}
+<div class="mb-3">
+    {% call() chart_column_card(t, 'mbtcp', 'renderMbtcpChart', 'mbtcpSelectAll', 'mbtcpResetZoom') %}
+        <div id="mbtcp-column-groups" class="chart-columns-grid"></div>
+    {% endcall %}
+    <div class="meters-chart-wrap">
+        <canvas id="mbtcp-chart"></canvas>
+    </div>
+</div>
+{% endif %}
+{% if mbtcp.events %}
+<h6>{{ t.mbtcp_events }}</h6>
+<div class="iso15118-packet-list mbtcp-table-wrap mb-3">
+    <table class="iso15118-table" id="mbtcp-events">
+        <thead><tr>
+            <th>{{ t.mbtcp_col_time }}</th>
+            <th>{{ t.mbtcp_col_meter }}</th>
+            <th>{{ t.mbtcp_col_event }}</th>
+            <th>{{ t.mbtcp_col_result }}</th>
+            <th>{{ t.mbtcp_col_details }}</th>
+        </tr></thead>
+        <tbody>
+            {% for event in mbtcp.events %}
+            <tr>
+                <td>{{ event.time }}</td>
+                <td>{{ (mbtcp.meters | selectattr('slot', 'equalto', event.slot) | first).name }}</td>
+                <td class="{{ {'connect': 'text-success', 'disconnect': 'text-warning'}.get(event.kind, 'text-danger') }}">{{ t['mbtcp_' ~ event.kind] }}</td>
+                <td>{{ event.result }}</td>
+                <td>{% if event.address is not none %}{{ t.mbtcp_register }} {{ event.address }}{% if event.count and event.count > 1 %}–{{ event.address + event.count - 1 }}{% endif %}{% endif %}{{ event.level }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% if mbtcp.columns %}
+<h6>{{ t.mbtcp_registers }}</h6>
+<div class="iso15118-packet-list mbtcp-table-wrap mb-1">
+    <table class="iso15118-table" id="mbtcp-registers">
+        <thead><tr>
+            <th class="mbtcp-number">{{ t.mbtcp_col_address }}</th>
+            <th>{{ t.mbtcp_col_type }}</th>
+            <th>{{ t.mbtcp_col_name }}</th>
+            <th>{{ t.mbtcp_col_registers }}</th>
+            <th class="mbtcp-number">{{ t.mbtcp_col_raw }}</th>
+            <th class="mbtcp-number">{{ t.mbtcp_col_last }}</th>
+            <th class="mbtcp-number">{{ t.mbtcp_col_min }}</th>
+            <th class="mbtcp-number">{{ t.mbtcp_col_max }}</th>
+            <th>{{ t.mbtcp_col_unit }}</th>
+            <th class="mbtcp-number">{{ t.mbtcp_col_count }}</th>
+        </tr></thead>
+        {% for meter in mbtcp.meters %}
+        <tbody>
+            <tr class="mbtcp-meter"><th colspan="10">{{ meter.name }}{% if meter.table %} · {{ meter.table }}{% endif %}</th></tr>
+            {% for column in mbtcp.columns if column.slot == meter.slot %}
+            <tr>
+                <td class="mbtcp-number">{{ column.address if column.address is not none else '—' }}</td>
+                <td>{{ column.type or t.mbtcp_calculated }}</td>
+                <td class="mbtcp-name">{{ column.name or '—' }}</td>
+                <td>{{ column.registers }}</td>
+                <td class="mbtcp-number">{{ column.raw }}</td>
+                <td class="mbtcp-number">{{ column.last }}</td>
+                <td class="mbtcp-number">{{ column.min }}</td>
+                <td class="mbtcp-number">{{ column.max }}</td>
+                <td>{{ column.unit }}</td>
+                <td class="mbtcp-number">{{ column.count }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        {% endfor %}
+    </table>
+</div>
+<p class="text-body-secondary small">{{ t.mbtcp_registers_hint }}</p>
+{% endif %}
+<details>
+    <summary>{{ t.modbus_raw_trace }}</summary>
+    {{ event_log_viewer(t, 'trace-meters_mbtcp-text', t.modbus_raw_trace) }}
+</details>

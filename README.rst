@@ -12,6 +12,12 @@ For decoding of the EXI-encoded V2G messages the
 `dsV2Gshark <https://github.com/dspace-group/dsV2Gshark>`_
 Wireshark plugins must be installed for the user running the service
 
+The register tables used to decode the ``meters_mbtcp`` trace section (addresses,
+types, names, units and scale factors) are stored in
+``meters_modbus_tcp_registers.json``. Run
+``./generate_meters_modbus_tcp_registers.py <path to esp32-firmware>`` to update
+this file after Modbus TCP meters were added or changed in the firmware.
+
 .. BEGIN WARP REPOSITORIES (managed block, generated from esp32-firmware/repo_overview.rst - do not edit by hand, run update_repo_overview.py instead)
 
 WARP Repositories

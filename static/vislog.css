@@ -1537,3 +1537,25 @@ footer a:hover {
   word-break: break-word;
   padding-left: 1.05rem;
 }
+
+/* --------------------------------------------------------------------------
+   Modbus TCP meter trace (meters_mbtcp)
+   -------------------------------------------------------------------------- */
+.mbtcp-table-wrap {
+  max-height: 50vh;
+}
+
+.mbtcp-table-wrap .mbtcp-meter th {
+  background: var(--bs-secondary-bg);
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+}
+
+.mbtcp-table-wrap .mbtcp-number {
+  text-align: right;
+}
+
+.mbtcp-table-wrap .mbtcp-name {
+  white-space: normal;
+  min-width: 12rem;
+}

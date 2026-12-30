@@ -24,6 +24,7 @@ import zoneinfo
 from io import BytesIO
 from i18n import get_translations, format_parse_warning, SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE
 from input_parser import parse_document
+from meters_modbus_tcp_trace import parse_meters_modbus_tcp_trace
 from modbus_trace import reconstruct_modbus_trace, modbus_register_info
 
 app = Flask(__name__)
@@ -1740,6 +1741,14 @@ def prepare_report(snapshot, lang):
             print(f"Warning: Failed to parse charge_manager trace: {e}")
             cm_parsed = None
 
+    # Parse meters_mbtcp trace (values read from Modbus TCP meters)
+    mbtcp_parsed = None
+    if 'meters_mbtcp' in trace_modules:
+        try:
+            mbtcp_parsed = parse_meters_modbus_tcp_trace(trace_modules['meters_mbtcp'], report_json, lang)
+        except Exception as e:
+            print(f"Warning: Failed to parse meters_mbtcp trace: {e}")
+
     # Parse meters/history and meters/live for chart visualization
     try:
         meters_parsed = parse_meters(report_json)
@@ -1771,6 +1780,7 @@ def prepare_report(snapshot, lang):
         'trace_modules': trace_modules,
         'coredump_info': coredump_info,
         'cm_parsed': cm_parsed,
+        'mbtcp_parsed': mbtcp_parsed,
         'iso15118_ll_available': iso15118_ll_available,
         'modbus_tcp_available': 'modbus_tcp_srvr' in trace_modules,
         'meters_parsed': meters_parsed,

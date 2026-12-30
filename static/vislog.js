@@ -394,6 +394,7 @@ const chartLegendPlugin = {
                         if (checkbox) checkbox.checked = visible;
                         updateChartPicker(options.pickerPrefix);
                         if (options.pickerPrefix === 'proto') _protoUpdateHash();
+                        else if (options.pickerPrefix === 'mbtcp') _mbtcpUpdateHash();
                         else _cmUpdateHash();
                     }
                     chart.update('none');
@@ -2180,6 +2181,7 @@ function vislog_report(data) {
 
 function renderReportCharts() {
     if (cmData) renderCmChart();
+    if (mbtcpData) renderMbtcpChart();
     if (metersData) renderMetersCharts();
 }
 
@@ -2204,6 +2206,11 @@ function initReportFeatures(data) {
     // Initialize charge manager chart if parsed data is available
     if (data.cm_parsed) {
         initCmChart(data.cm_parsed);
+    }
+
+    // Initialize Modbus TCP meter chart if parsed data is available
+    if (data.mbtcp_parsed) {
+        initMbtcpChart(data.mbtcp_parsed);
     }
 
     // Initialize meters history/live charts if parsed data is available
@@ -2819,6 +2826,156 @@ function renderCmChart() {
 
     // Persist selection in URL hash for sharing
     _cmUpdateHash();
+}
+
+// ---------------------------------------------------------------------------
+// Modbus TCP Meter Chart (meters_mbtcp trace)
+// ---------------------------------------------------------------------------
+let mbtcpChart = null;
+let mbtcpData = null;
+
+function mbtcpColumnLabel(column) {
+    const source = column.address === null ? T.mbtcp_calculated : `${column.address} ${column.type}`;
+    const label = `${column.name || T.mbtcp_unnamed} (${source})`;
+    return column.unit ? `${label} [${column.unit}]` : label;
+}
+
+function initMbtcpChart(data) {
+    const container = document.getElementById('mbtcp-column-groups');
+    if (!container) return;
+    mbtcpData = data;
+
+    const hashState = _parseChartHash('mb', 'mblog');
+    const restoredKeys = hashState.columns ? new Set(hashState.columns) : null;
+
+    data.meters.forEach(meter => {
+        const columns = data.columns.filter(column => column.slot === meter.slot);
+        if (!columns.length) return;
+        const group = document.createElement('div');
+        group.className = 'chart-column-group';
+        const heading = document.createElement('h6');
+        heading.textContent = meter.name;
+        group.appendChild(heading);
+        columns.forEach(column => {
+            const label = document.createElement('label');
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.dataset.column = column.key;
+            cb.defaultChecked = column.default;
+            cb.checked = restoredKeys ? restoredKeys.has(column.key) : column.default;
+            cb.addEventListener('change', renderMbtcpChart);
+            label.append(cb, ' ' + mbtcpColumnLabel(column));
+            group.appendChild(label);
+        });
+        container.appendChild(group);
+    });
+
+    document.getElementById('mbtcp-log-axis').checked = hashState.log;
+    initChartPicker('mbtcp', data.columns.map(column => column.key));
+    renderMbtcpChart();
+}
+
+function _mbtcpUpdateHash() {
+    _updateChartHash('#mbtcp-column-groups input[type="checkbox"]', 'mbtcp-log-axis', 'mb', 'mblog');
+}
+
+function mbtcpSelectAll(checked) {
+    chartSelectAll('#mbtcp-column-groups input[type="checkbox"]', checked, renderMbtcpChart);
+}
+
+function mbtcpResetZoom() {
+    chartResetZoom(mbtcpChart, 'mbzx', 'mbzy');
+}
+
+// Format x (milliseconds since the start of the trace) relative to the last
+// trace timestamp before it, or to the first one at the start of the trace.
+// The date is only included if requested. Timestamps are in the charger's
+// local time, or in seconds since boot if its clock was not set.
+function mbtcpFormatTime(timestamps, x, withDate) {
+    if (!timestamps.length) return (x / 1000).toFixed(1) + ' s';
+    let lo = 0, hi = timestamps.length - 1;
+    while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (timestamps[mid][0] <= x) lo = mid;
+        else hi = mid - 1;
+    }
+    const [start, text] = timestamps[lo];
+    const seconds = text.replace(',', '.');
+    if (!text.includes(' ')) return (Number(seconds) + (x - start) / 1000).toFixed(1) + ' s';
+    const time = new Date(Date.parse(seconds.replace(' ', 'T') + 'Z') + x - start).toISOString();
+    return (withDate ? time.slice(0, 10) + ' ' : '') + time.slice(11, 19);
+}
+
+// Mark connection losses and errors of the meters shown in the chart.
+const mbtcpEventPlugin = {
+    id: 'mbtcpEvents',
+    beforeDatasetsDraw(chart) {
+        const {ctx, chartArea: area, scales: {x: scale}} = chart;
+        const slots = new Set(chart.data.datasets.map(dataset => dataset.meterSlot));
+        const styles = getComputedStyle(document.documentElement);
+        ctx.save();
+        ctx.lineWidth = 1;
+        ctx.globalAlpha = 0.5;
+        ctx.setLineDash([4, 3]);
+        mbtcpData.events.forEach(event => {
+            if (!slots.has(event.slot) || event.x < scale.min || event.x > scale.max) return;
+            const x = scale.getPixelForValue(event.x);
+            ctx.strokeStyle = styles.getPropertyValue(event.kind === 'connect' ? '--bs-success'
+                : event.kind === 'disconnect' ? '--bs-warning' : '--bs-danger');
+            ctx.beginPath();
+            ctx.moveTo(x, area.top);
+            ctx.lineTo(x, area.bottom);
+            ctx.stroke();
+        });
+        ctx.restore();
+    },
+};
+
+function renderMbtcpChart() {
+    if (!mbtcpData) return;
+    updateChartPicker('mbtcp');
+
+    const selected = new Set(Array.from(
+        document.querySelectorAll('#mbtcp-column-groups input[type="checkbox"]:checked'), cb => cb.dataset.column));
+    const meters = new Map(mbtcpData.meters.map(meter => [meter.slot, meter]));
+    const datasets = [];
+    let end = 0;
+    mbtcpData.columns.forEach((column, index) => {
+        end = Math.max(end, column.points[column.points.length - 1][0]);
+        if (!selected.has(column.key)) return;
+        const label = mbtcpData.meters.length > 1
+            ? `${meters.get(column.slot).name}: ${mbtcpColumnLabel(column)}` : mbtcpColumnLabel(column);
+        const dataset = _chartDataset(label, column.points.map(([x, y]) => ({x, y})), index);
+        dataset.signalKey = column.key;
+        dataset.meterSlot = column.slot;
+        dataset.inspectorUnit = column.unit;
+        // Values surrounded by connection losses have no line, only a point.
+        dataset.pointRadius = 1.5;
+        datasets.push(dataset);
+    });
+    mbtcpData.events.forEach(event => { end = Math.max(end, event.x); });
+
+    const timestamps = mbtcpData.timestamps;
+    const uptime = timestamps.length && !timestamps[0][1].includes(' ');
+    mbtcpChart = _createTimeSeriesChart({
+        canvasId: 'mbtcp-chart',
+        pickerPrefix: 'mbtcp',
+        prevChart: mbtcpChart,
+        datasets: datasets,
+        useLog: document.getElementById('mbtcp-log-axis').checked,
+        xMaxTicksLimit: 10,
+        xTitle: uptime ? T.mbtcp_uptime_axis : T.meters_time_axis_local,
+        zoomXKey: 'mbzx',
+        zoomYKey: 'mbzy',
+        nearestXInteraction: true,
+        xScale: {type: 'linear', min: 0, max: Math.max(end, 1)},
+        plugins: [mbtcpEventPlugin],
+        xTickCallback: value => mbtcpFormatTime(timestamps, value, false),
+        tooltipTitleCallback: items => items.length
+            ? mbtcpFormatTime(timestamps, items[0].chart.$hoverX ?? items[0].parsed.x, true) : '',
+    });
+
+    _mbtcpUpdateHash();
 }
 
 // ---------------------------------------------------------------------------

@@ -6,7 +6,7 @@
 
 {% block extra_head %}
     <script src="{{ url_for('static', filename='jsonview.js') }}"></script>
-    {% if data.cm_parsed or data.meters_parsed %}
+    {% if data.cm_parsed or data.meters_parsed or data.mbtcp_parsed %}
     <script src="{{ url_for('static', filename='chart.js') }}"></script>
     <script src="{{ url_for('static', filename='hammer.min.js') }}"></script>
     <script src="{{ url_for('static', filename='chartjs-plugin-zoom.min.js') }}"></script>
